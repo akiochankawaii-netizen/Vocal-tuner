@@ -169,7 +169,7 @@ footer{text-align:center;color:#8190a7;font-size:.78rem;margin:18px 8px}
    let rms=0;
    for(let i=0;i<size;i++) rms += data[i]*data[i];
    rms=Math.sqrt(rms/size);
-   if(rms<0.008) return {freq:null,rms};
+   if(rms<0.003) return {freq:null,rms};
    const minFreq=65, maxFreq=1000;
    const minLag=Math.floor(sampleRate/maxFreq);
    const maxLag=Math.min(Math.floor(sampleRate/minFreq),Math.floor(size/2));
@@ -280,7 +280,7 @@ footer{text-align:center;color:#8190a7;font-size:.78rem;margin:18px 8px}
    }else{
      recent=[];
      $('stability').textContent='—';
-     $('judgement').textContent=result.rms<0.008?'声を入力してください':'音程を検出中';
+     $('judgement').textContent=result.rms<0.003?'声を入力してください':'音程を検出中';
      $('reading').className='reading';
    }
    raf=requestAnimationFrame(loop);
