@@ -228,7 +228,7 @@ footer{text-align:center;color:#8190a7;font-size:.78rem;margin:18px 8px}
    try{
      $('start').disabled=true;
      stream=await navigator.mediaDevices.getUserMedia({audio:{
-       echoCancellation:false, noiseSuppression:false, autoGainControl:false
+       echoCancellation:false, noiseSuppression:false, autoGainControl:true
      }});
      const AC=window.AudioContext||window.webkitAudioContext;
      audioCtx=new AC();
