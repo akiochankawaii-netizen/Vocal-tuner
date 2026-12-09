@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101522">
+<title>Vocal Tuner</title>
+<style>
+:root{color-scheme:dark;--bg:#101522;--panel:#192235;--muted:#9aa8bd;--text:#f3f6fc;--accent:#7dd3fc;--good:#53d69a;--warn:#f6c66b;--bad:#ff7e86}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#1c2a42 0,#101522 58%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;padding:22px 14px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:auto}
+header{text-align:center;margin:4px 0 20px}
+h1{font-size:clamp(1.65rem,5vw,2.3rem);margin:0;letter-spacing:.04em}
+.sub{color:var(--muted);font-size:.92rem;margin-top:5px}
+.panel{background:linear-gradient(145deg,rgba(31,44,66,.96),rgba(23,32,49,.96));border:1px solid #34445e;border-radius:20px;padding:clamp(16px,4vw,26px);box-shadow:0 16px 40px #0003;margin:14px 0}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+button{border:0;border-radius:13px;padding:13px 22px;font-size:1rem;font-weight:700;cursor:pointer;background:var(--accent);color:#102033;min-height:48px}
+button.secondary{background:#2b3b55;color:var(--text);border:1px solid #455875}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{text-align:center;color:var(--muted);font-size:.9rem;margin-top:12px;min-height:1.4em}
+.reading{text-align:center;padding:10px 0 0}
+.note{font-size:clamp(4rem,18vw,7.2rem);font-weight:750;line-height:1.05;letter-spacing:-.06em}
+.octave{font-size:.32em;color:var(--muted);vertical-align:super;letter-spacing:0;margin-left:4px}
+.freq{font-size:clamp(1.2rem,4vw,1.65rem);font-variant-numeric:tabular-nums;margin-top:9px}
+.cents{font-size:1.05rem;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums}
+.meter{margin:30px auto 10px;max-width:560px}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.78rem;margin:0 2px 9px}
+.track{height:14px;background:linear-gradient(90deg,#b95d68 0%,#d9a85e 35%,#53d69a 48%,#53d69a 52%,#d9a85e 65%,#b95d68 100%);border-radius:99px;position:relative;box-shadow:inset 0 2px 5px #0005}
+.centerline{position:absolute;left:50%;top:-7px;height:28px;width:2px;background:#fff;opacity:.9}
+.needle{position:absolute;left:50%;top:-10px;width:4px;height:34px;border-radius:5px;background:#fff;box-shadow:0 0 10px #fff9;transform:translateX(-50%);transition:left .08s linear}
+.meter-caption{text-align:center;color:var(--muted);font-size:.83rem;margin-top:13px}
+.good .note,.good .cents{color:var(--good)}
+.warn .note{color:var(--warn)}
+.bad .note{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat{background:#111a2a;border:1px solid #2c3b54;border-radius:14px;padding:14px;text-align:center}
+.stat .label{font-size:.8rem;color:var(--muted)}
+.stat .value{font-size:1.2rem;font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums}
+.tips{font-size:.9rem;color:var(--muted);line-height:1.65}
+
+.keyboard-wrap{margin-top:22px}
+.keyboard-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.keyboard-head h2{font-size:1.05rem;margin:0}
+.octave-controls{display:flex;align-items:center;gap:8px}
+.octave-controls button{min-height:36px;padding:7px 12px;font-size:.9rem}
+.octave-label{font-variant-numeric:tabular-nums;color:var(--muted);min-width:54px;text-align:center}
+.tuning-controls{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.tuning-controls label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.9rem}
+.tuning-controls select{background:#111a2a;color:var(--text);border:1px solid #455875;border-radius:10px;padding:9px 12px;font-size:.95rem;min-height:42px}
+.keyboard{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px}
+.key{position:relative;min-width:0;height:112px;border-radius:0 0 9px 9px;border:1px solid #aebbd0;background:linear-gradient(#fff,#dce5f1);color:#1b2638;padding:0 2px 9px;display:flex;align-items:flex-end;justify-content:center;font-size:.72rem;font-weight:750;box-shadow:0 4px 0 #9eacc0;touch-action:manipulation}
+.key.black{background:linear-gradient(#43516a,#182236);color:#f3f6fc;border-color:#111a2a;height:76px;margin:0 -9px;z-index:2;box-shadow:0 4px 0 #080e18}
+.key:active,.key.active{transform:translateY(3px);box-shadow:0 1px 0 #65758d;background:var(--accent);color:#102033}
+.key.black:active,.key.black.active{background:#7dd3fc;color:#102033}
+.key small{font-size:.65rem;opacity:.8}
+.key-row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));position:relative}
+.key-row .key{grid-row:1;grid-column:var(--col)}
+.keyboard-hint{font-size:.82rem;color:var(--muted);margin-top:11px;line-height:1.55}
+.reference-now{font-size:.9rem;color:var(--muted);text-align:center;margin-top:12px;min-height:1.4em}
+@media(max-width:480px){.key{height:82px;font-size:.56rem}.key.black{height:56px;margin:0 -6px}.keyboard{gap:1px}.key small{font-size:.56rem}.tuning-controls{gap:8px}.tuning-controls label{font-size:.82rem}.tuning-controls select{padding:8px;font-size:.88rem}}
+
+.tips strong{color:var(--text)}
+footer{text-align:center;color:#8190a7;font-size:.78rem;margin:18px 8px}
+@media(max-width:420px){body{padding-left:10px;padding-right:10px}.panel{border-radius:16px}.grid{gap:8px}.stat{padding:12px 8px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>VOCAL TUNER</h1><div class="sub">リアルタイム・ボーカルチューナー</div></header>
+
+<section class="panel">
+  <div class="controls">
+    <button id="start">マイクを開始</button>
+    <button id="stop" class="secondary" disabled>停止</button>
+  </div>
+  <div class="status" id="status" role="status">開始ボタンを押してマイクへのアクセスを許可してください</div>
+  <div class="reading" id="reading">
+    <div class="note" id="note">—</div>
+    <div class="freq" id="frequency">--- Hz</div>
+    <div class="cents" id="cents">音程を検出していません</div>
+  </div>
+  <div class="meter">
+    <div class="scale"><span>♭ 低い</span><span>中央：正確</span><span>高い ♯</span></div>
+    <div class="track"><div class="centerline"></div><div class="needle" id="needle"></div></div>
+    <div class="meter-caption" id="meterCaption">音程を検出すると針が動きます（表示範囲 ±50 cent）</div>
+  </div>
+</section>
+
+<section class="panel keyboard-wrap">
+  <div class="keyboard-head">
+    <h2>お手本の音を聴く</h2>
+    <div class="octave-controls">
+      <button class="secondary" id="octaveDown" aria-label="オクターブを下げる">−</button>
+      <span class="octave-label" id="octaveLabel">C4〜B4</span>
+      <button class="secondary" id="octaveUp" aria-label="オクターブを上げる">＋</button>
+    </div>
+  </div>
+  <div class="tuning-controls">
+    <label>キー
+      <select id="keySelect" aria-label="キーを選択">
+        <option value="0">C</option><option value="1">C♯ / D♭</option>
+        <option value="2">D</option><option value="3">D♯ / E♭</option>
+        <option value="4">E</option><option value="5">F</option>
+        <option value="6">F♯ / G♭</option><option value="7">G</option>
+        <option value="8">G♯ / A♭</option><option value="9">A</option>
+        <option value="10">A♯ / B♭</option><option value="11">B</option>
+      </select>
+    </label>
+    <label>音律
+      <select id="temperamentSelect" aria-label="音律を選択">
+        <option value="equal">平均律</option>
+        <option value="just">純正律（長調）</option>
+      </select>
+    </label>
+  </div>
+  <div class="keyboard" id="keyboard" aria-label="1.5オクターブの音階の鍵盤"></div>
+  <div class="reference-now" id="referenceNow">鍵盤を押すと、お手本の音が鳴ります</div>
+  <div class="keyboard-hint">「キー」で選んだ音が鍵盤の一番左に来ます。純正律の基準となる調も同じ設定を使います。画面の鍵盤を押している間だけ、お手本の音が鳴ります。PCでは物理キーボードでも演奏できます：<strong>A W S E D F T G Y H U J K O L P ; '</strong> の順に、表示中の18鍵へ対応します。キーと音律を切り替えると、お手本の音程とチューナーの判定基準にも反映されます。純正律は選択した長調を基準にした5-limitの音程比です。</div>
+</section>
+
+<section class="panel">
+  <div class="grid">
+    <div class="stat"><div class="label">目標音</div><div class="value" id="target">—</div></div>
+    <div class="stat"><div class="label">音程の状態</div><div class="value" id="judgement">待機中</div></div>
+    <div class="stat"><div class="label">入力レベル</div><div class="value" id="level">—</div></div>
+    <div class="stat"><div class="label">検出の安定度</div><div class="value" id="stability">—</div></div>
+  </div>
+</section>
+
+<section class="panel tips">
+  <strong>使い方</strong><br>
+  1. 静かな場所で「マイクを開始」を押します。<br>
+  2. マイクに向かって「あー」と一定の高さで声を出します。<br>
+  3. 針が中央に来るように声の高さを調整します。中央付近（±5 cent）で「正確」と判定します。<br><br>
+  <strong>ヒント：</strong>スマートフォンではSafari / Chromeなどのブラウザで、マイク使用を許可してください。HTTPS接続またはlocalhostでの利用が必要です。
+</section>
+<footer>音程推定はマイク入力に基づく目安です。周囲の音や声質によって検出が揺れる場合があります。</footer>
+</main>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const noteNames = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+ let audioCtx=null, stream=null, source=null, analyser=null, raf=0, buffer=null;
+ let recent=[], lastMidi=null, lastUpdate=0;
+
+ const justRatios=[1,16/15,9/8,6/5,5/4,4/3,45/32,3/2,8/5,5/3,9/5,15/8];
+ function referenceFrequency(midi){
+   const equalFrequency=440*Math.pow(2,(midi-69)/12);
+   if($('temperamentSelect').value==='equal') return equalFrequency;
+   const tonicClass=Number($('keySelect').value);
+   const tonicMidi=60+tonicClass; // 選択したキーの中央付近の主音
+   const tonicFrequency=440*Math.pow(2,(tonicMidi-69)/12);
+   const semitones=midi-tonicMidi;
+   const octave=Math.floor(semitones/12);
+   const degree=(semitones%12+12)%12;
+   return tonicFrequency*justRatios[degree]*Math.pow(2,octave);
+ }
+ function pitchFromFrequency(freq){
+   const midiFloat = 69 + 12*Math.log2(freq/440);
+   const midi = Math.round(midiFloat);
+   const target=referenceFrequency(midi);
+   const cents=1200*Math.log2(freq/target);
+   return {midi, cents, name:noteNames[(midi%12+12)%12], octave:Math.floor(midi/12)-1, target};
+ }
+ // YIN difference function: more robust than a simple zero-crossing counter for voice.
+ function detectPitch(data, sampleRate){
+   const size=data.length;
+   let rms=0;
+   for(let i=0;i<size;i++) rms += data[i]*data[i];
+   rms=Math.sqrt(rms/size);
+   if(rms<0.008) return {freq:null,rms};
+   const minFreq=65, maxFreq=1000;
+   const minLag=Math.floor(sampleRate/maxFreq);
+   const maxLag=Math.min(Math.floor(sampleRate/minFreq),Math.floor(size/2));
+   const diff=new Float32Array(maxLag+1);
+   for(let lag=1;lag<=maxLag;lag++){
+     let sum=0;
+     for(let i=0;i<size-maxLag;i++){
+       const d=data[i]-data[i+lag];
+       sum+=d*d;
+     }
+     diff[lag]=sum;
+   }
+   let running=0;
+   const cmnd=new Float32Array(maxLag+1);
+   cmnd[0]=1;
+   for(let lag=1;lag<=maxLag;lag++){
+     running+=diff[lag];
+     cmnd[lag]=running ? diff[lag]*lag/running : 1;
+   }
+   let tau=-1;
+   for(let lag=minLag;lag<=maxLag;lag++){
+     if(cmnd[lag]<0.14){
+       while(lag+1<=maxLag && cmnd[lag+1]<cmnd[lag]) lag++;
+       tau=lag; break;
+     }
+   }
+   if(tau<0){
+     let best=1, bestVal=1;
+     for(let lag=minLag;lag<=maxLag;lag++){
+       if(cmnd[lag]<bestVal){bestVal=cmnd[lag];best=lag;}
+     }
+     if(bestVal>0.28) return {freq:null,rms};
+     tau=best;
+   }
+   // Parabolic interpolation around the selected period.
+   const x0=Math.max(1,tau-1), x2=Math.min(maxLag,tau+1);
+   const s0=cmnd[x0], s1=cmnd[tau], s2=cmnd[x2];
+   const denom=2*(2*s1-s2-s0);
+   const shift=Math.abs(denom)>1e-9 ? (s2-s0)/denom : 0;
+   const refined=tau+Math.max(-1,Math.min(1,shift));
+   const freq=sampleRate/refined;
+   return {freq:freq>=minFreq&&freq<=maxFreq?freq:null,rms};
+ }
+ function setStatus(message){$('status').textContent=message;}
+ function resetDisplay(){
+   $('note').textContent='—'; $('frequency').textContent='--- Hz';
+   $('cents').textContent='音程を検出していません'; $('target').textContent='—';
+   $('judgement').textContent='待機中'; $('level').textContent='—';
+   $('stability').textContent='—'; $('needle').style.left='50%';
+   $('reading').className='reading'; $('meterCaption').textContent='音程を検出すると針が動きます（表示範囲 ±50 cent）';
+ }
+ async function start(){
+   if(!navigator.mediaDevices?.getUserMedia){
+     setStatus('この環境ではマイクを利用できません。HTTPSまたはlocalhostで開いてください。'); return;
+   }
+   try{
+     $('start').disabled=true;
+     stream=await navigator.mediaDevices.getUserMedia({audio:{
+       echoCancellation:false, noiseSuppression:false, autoGainControl:false
+     }});
+     const AC=window.AudioContext||window.webkitAudioContext;
+     audioCtx=new AC();
+     if(audioCtx.state==='suspended') await audioCtx.resume();
+     source=audioCtx.createMediaStreamSource(stream);
+     analyser=audioCtx.createAnalyser();
+     analyser.fftSize=4096;
+     analyser.smoothingTimeConstant=0;
+     source.connect(analyser);
+     buffer=new Float32Array(analyser.fftSize);
+     recent=[]; lastMidi=null;
+     $('stop').disabled=false;
+     setStatus('マイク入力中 — 声を一定の高さで伸ばしてください');
+     loop();
+   }catch(err){
+     $('start').disabled=false;
+     const msg=err.name==='NotAllowedError'?'マイクの使用が許可されていません。ブラウザの設定を確認してください。':
+       err.name==='NotFoundError'?'マイクが見つかりません。接続を確認してください。':
+       'マイクを開始できませんでした：'+err.message;
+     setStatus(msg);
+   }
+ }
+ function loop(){
+   if(!analyser) return;
+   analyser.getFloatTimeDomainData(buffer);
+   const result=detectPitch(buffer,audioCtx.sampleRate);
+   $('level').textContent=(20*Math.log10(Math.max(result.rms,1e-6))).toFixed(0)+' dBFS';
+   if(result.freq){
+     const p=pitchFromFrequency(result.freq);
+     recent.push(p.midi);
+     if(recent.length>12) recent.shift();
+     const stableCount=recent.filter(x=>x===p.midi).length;
+     const stable=Math.round(stableCount/recent.length*100);
+     $('note').innerHTML=p.name+'<span class="octave">'+p.octave+'</span>';
+     $('frequency').textContent=result.freq.toFixed(1)+' Hz';
+     const rounded=Math.round(p.cents);
+     $('cents').textContent=(rounded>0?'+':'')+rounded+' cent';
+     $('target').textContent=p.name+p.octave+' · '+p.target.toFixed(1)+' Hz';
+     $('stability').textContent=stable+'%';
+     const pos=Math.max(0,Math.min(100,50+p.cents));
+     $('needle').style.left=pos+'%';
+     let state;
+     if(Math.abs(p.cents)<=5){state='正確';$('reading').className='reading good';}
+     else if(Math.abs(p.cents)<=15){state='少し '+(p.cents<0?'低い':'高い');$('reading').className='reading warn';}
+     else {state=p.cents<0?'低い':'高い';$('reading').className='reading bad';}
+     $('judgement').textContent=state;
+     $('meterCaption').textContent='中央から '+(p.cents>0?'右':'左')+' に '+Math.abs(rounded)+' cent';
+     lastMidi=p.midi;
+   }else{
+     recent=[];
+     $('stability').textContent='—';
+     $('judgement').textContent=result.rms<0.008?'声を入力してください':'音程を検出中';
+     $('reading').className='reading';
+   }
+   raf=requestAnimationFrame(loop);
+ }
+ async function stop(){
+   cancelAnimationFrame(raf); raf=0;
+   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+   if(audioCtx){await audioCtx.close();audioCtx=null;}
+   analyser=null; source=null; buffer=null;
+   $('start').disabled=false; $('stop').disabled=true;
+   setStatus('停止しました');
+   resetDisplay();
+ }
+
+ const pianoNames=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+ let keyboardOctave=4, referenceCtx=null, activeOsc=null, activeGain=null;
+  const computerKeys=['a','w','s','e','d','f','t','g','y','h','u','j','k','o','l','p',';',"'"];
+ const heldComputerKeys=new Set();
+ function buildKeyboard(){
+   const root=$('keyboard');
+   root.innerHTML='';
+   const startMidi=(keyboardOctave+1)*12+Number($('keySelect').value);
+   const endMidi=startMidi+17; // 1.5オクターブ = 18半音
+   const startName=pianoNames[startMidi%12]+(Math.floor(startMidi/12)-1);
+   const endName=pianoNames[endMidi%12]+(Math.floor(endMidi/12)-1);
+   $('octaveLabel').textContent=startName+'〜'+endName;
+   for(let offset=0;offset<18;offset++){
+     const midi=startMidi+offset;
+     const pitchClass=midi%12;
+     const octave=Math.floor(midi/12)-1;
+     const isBlack=[1,3,6,8,10].includes(pitchClass);
+     const label=pianoNames[pitchClass]+octave;
+     const btn=document.createElement('button');
+     btn.type='button';
+     btn.className='key'+(isBlack?' black':'');
+     btn.setAttribute('aria-label',label+' のお手本音を押している間再生');
+     btn.innerHTML=pianoNames[pitchClass]+'<br><small>'+octave+'</small>';
+     btn.addEventListener('pointerdown',ev=>{
+       ev.preventDefault();
+       try{btn.setPointerCapture(ev.pointerId);}catch(e){}
+       playReference(midi,label,btn);
+     });
+     const release=ev=>{ev.preventDefault();stopReference(btn);};
+     btn.addEventListener('pointerup',release);
+     btn.addEventListener('pointercancel',release);
+     btn.addEventListener('lostpointercapture',()=>stopReference(btn));
+     btn.addEventListener('contextmenu',ev=>ev.preventDefault());
+     root.appendChild(btn);
+   }
+ }
+ async function playReference(midi,label,button){
+   try{
+     const AC=window.AudioContext||window.webkitAudioContext;
+     if(!referenceCtx) referenceCtx=new AC();
+     if(referenceCtx.state==='suspended') await referenceCtx.resume();
+     stopReference();
+     const now=referenceCtx.currentTime;
+     const osc=referenceCtx.createOscillator();
+     const gain=referenceCtx.createGain();
+     osc.type='sine';
+     const frequency=referenceFrequency(midi);
+     osc.frequency.value=frequency;
+     gain.gain.setValueAtTime(0,now);
+     gain.gain.linearRampToValueAtTime(0.18,now+0.025);
+     osc.connect(gain);gain.connect(referenceCtx.destination);
+     osc.start(now);
+     activeOsc=osc;activeGain=gain;
+     activeOsc._keyButton=button;
+     $('referenceNow').textContent='再生中：'+label+' · '+frequency.toFixed(1)+' Hz';
+     document.querySelectorAll('.key.active').forEach(k=>k.classList.remove('active'));
+     button.classList.add('active');
+   }catch(err){
+     $('referenceNow').textContent='音を再生できませんでした。もう一度鍵盤を押してください。';
+   }
+ }
+ function stopReference(button){
+   if(activeOsc){
+     const osc=activeOsc, gain=activeGain, keyButton=osc._keyButton;
+     activeOsc=null;activeGain=null;
+     try{
+       const now=referenceCtx.currentTime;
+       gain.gain.cancelScheduledValues(now);
+       gain.gain.setTargetAtTime(0,now,0.018);
+       osc.stop(now+0.09);
+     }catch(e){}
+     if(keyButton) keyButton.classList.remove('active');
+     $('referenceNow').textContent='鍵盤を押すと、お手本の音が鳴ります';
+   }else if(button){button.classList.remove('active');}
+ }
+ // PCの物理キーボード：A W S E D F T G Y H U J K O L P ; ' を半音順に割り当て
+ window.addEventListener('keydown',ev=>{
+   const tag=(document.activeElement?.tagName||'').toLowerCase();
+   if(['input','textarea','select'].includes(tag) || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+   const key=ev.key.toLowerCase();
+   const offset=computerKeys.indexOf(key);
+   if(offset<0 || offset>=18 || ev.repeat) return;
+   ev.preventDefault();
+   if(heldComputerKeys.has(key)) return;
+   heldComputerKeys.add(key);
+   const midi=(keyboardOctave+1)*12+Number($('keySelect').value)+offset;
+   const pc=midi%12, octave=Math.floor(midi/12)-1;
+   const label=pianoNames[pc]+octave;
+   const button=$('keyboard').children[offset];
+   if(button) playReference(midi,label,button);
+ });
+ window.addEventListener('keyup',ev=>{
+   const key=ev.key.toLowerCase();
+   if(!heldComputerKeys.has(key)) return;
+   heldComputerKeys.delete(key);
+   stopReference();
+ });
+ window.addEventListener('blur',()=>{heldComputerKeys.clear();stopReference();});
+ $('keySelect').addEventListener('change',()=>{
+   stopReference();
+   heldComputerKeys.clear();
+   buildKeyboard();
+ });
+ $('temperamentSelect').addEventListener('change',()=>{stopReference();});
+ $('octaveDown').addEventListener('click',()=>{
+   if(keyboardOctave>2){keyboardOctave--;buildKeyboard();}
+ });
+ $('octaveUp').addEventListener('click',()=>{
+   if(keyboardOctave<6){keyboardOctave++;buildKeyboard();}
+ });
+ buildKeyboard();
+ $('start').addEventListener('click',start);
+ $('stop').addEventListener('click',stop);
+ window.addEventListener('pagehide',()=>{stopReference();if(stream)stream.getTracks().forEach(t=>t.stop());});
+})();
+</script>
+</body>
+</html>
